@@ -358,54 +358,5 @@ function frameLoop(now) {
 requestAnimationFrame(frameLoop);
 </script>
 
-<style>
-  /* Keep the embedded audio player out of the visual design. */
-  #yt-player-wrap{position:fixed;width:200px;height:200px;left:-220px;top:0;opacity:0;pointer-events:none}
-</style>
-<div id="yt-player-wrap"><div id="yt-player"></div></div>
-<script>
-  // Official YouTube upload of “Close To Me”. Attempts to play a 30-second
-  // section automatically and repeat it. Mobile browsers may block audible autoplay.
-  const MUSIC_VIDEO_ID = 'ajN57m_OSpY';
-  const MUSIC_START = 34;
-  const MUSIC_END = 64;
-  let musicPlayer = null;
-  let musicLoopTimer = null;
-
-  function startMusicLoop() {
-    if (!musicPlayer) return;
-    musicPlayer.seekTo(MUSIC_START, true);
-    musicPlayer.playVideo();
-    clearInterval(musicLoopTimer);
-    musicLoopTimer = setInterval(function () {
-      if (musicPlayer && musicPlayer.getPlayerState() === YT.PlayerState.PLAYING &&
-          musicPlayer.getCurrentTime() >= MUSIC_END) {
-        musicPlayer.seekTo(MUSIC_START, true);
-        musicPlayer.playVideo();
-      }
-    }, 250);
-  }
-
-  window.onYouTubeIframeAPIReady = function () {
-    musicPlayer = new YT.Player('yt-player', {
-      width: '200', height: '200',
-      videoId: MUSIC_VIDEO_ID,
-      playerVars: {
-        autoplay: 1, mute: 0, start: MUSIC_START, end: MUSIC_END,
-        playsinline: 1, controls: 0, rel: 0, disablekb: 1
-      },
-      events: {
-        onReady: function (event) { startMusicLoop(); },
-        onStateChange: function (event) {
-          if (event.data === YT.PlayerState.ENDED) startMusicLoop();
-        }
-      }
-    });
-  };
-  const ytScript = document.createElement('script');
-  ytScript.src = 'https://www.youtube.com/iframe_api';
-  document.head.appendChild(ytScript);
-</script>
-
 </body>
 </html>
