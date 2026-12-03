@@ -358,33 +358,36 @@ requestAnimationFrame(frameLoop);
 <div id="yt-player-wrap">
   <div id="yt-player"></div>
 </div>
-
-<script>
+ <script>
+  // Repeats the 30-second section from 00:34 to 01:04.
   const MUSIC_VIDEO_ID = 'ajN57m_OSpY';
   const MUSIC_START = 34;
   const MUSIC_END = 64;
 
   let musicPlayer = null;
+  let musicReady = false;
+  let musicStarted = false;
   let musicLoopTimer = null;
 
   function startMusicLoop() {
-    if (!musicPlayer) return;
+    if (!musicPlayer || !musicReady || musicStarted) return;
 
-    clearInterval(musicLoopTimer);
-
+    musicStarted = true;
     musicPlayer.seekTo(MUSIC_START, true);
     musicPlayer.playVideo();
 
+    // Check the playback position and restart at 00:34 after 01:04.
     musicLoopTimer = setInterval(() => {
+      if (!musicPlayer || !musicReady) return;
+
       if (
-        musicPlayer &&
         musicPlayer.getPlayerState() === YT.PlayerState.PLAYING &&
         musicPlayer.getCurrentTime() >= MUSIC_END
       ) {
         musicPlayer.seekTo(MUSIC_START, true);
         musicPlayer.playVideo();
       }
-    }, 250);
+    }, 200);
   }
 
   window.onYouTubeIframeAPIReady = function () {
@@ -392,30 +395,39 @@ requestAnimationFrame(frameLoop);
       width: '200',
       height: '200',
       videoId: MUSIC_VIDEO_ID,
-
       playerVars: {
-        autoplay: 1,
-        mute: 0,
+        autoplay: 0,
         start: MUSIC_START,
+        end: MUSIC_END,
         playsinline: 1,
         controls: 0,
-        rel: 0,
-        disablekb: 1
+        rel: 0
       },
-
       events: {
         onReady: function () {
-          startMusicLoop();
+          musicReady = true;
+          // Sound is started by the visitor's first tap, not forced autoplay.
         },
-
         onStateChange: function (event) {
-          if (event.data === YT.PlayerState.ENDED) {
-            startMusicLoop();
+          // Recover if YouTube ends the clip at its configured end time.
+          if (event.data === YT.PlayerState.ENDED && musicStarted) {
+            musicPlayer.seekTo(MUSIC_START, true);
+            musicPlayer.playVideo();
           }
+        },
+        onError: function (event) {
+          console.warn('YouTube player error:', event.data);
         }
       }
     });
   };
+
+  // Mobile browsers generally require a real user gesture before audible playback.
+  document.addEventListener('pointerdown', function startOnFirstTap() {
+    if (musicPlayer && musicReady) {
+      startMusicLoop();
+    }
+  }, { once: true });
 
   const ytScript = document.createElement('script');
   ytScript.src = 'https://www.youtube.com/iframe_api';
