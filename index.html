@@ -10,22 +10,7 @@
 </style>
 </head>
 <body>
-
-<audio id="backgroundMusic" src="Close%20To%20Me.mp3" autoplay loop preload="auto"></audio>
-<script>
-(() => {
-  const music = document.getElementById('backgroundMusic');
-  music.volume = 0.65;
-
-  // Try autoplay; mobile browsers may require the first tap anywhere on the page.
-  const startMusic = () => {
-    if (music.paused) music.play().catch(() => {});
-  };
-  window.addEventListener('load', startMusic, { once: true });
-  document.addEventListener('pointerdown', startMusic, { once: true });
-  document.addEventListener('touchstart', startMusic, { once: true, passive: true });
-})();
-</script>
+  
 <canvas id="gl"></canvas>
 <script>
 
@@ -358,5 +343,84 @@ function frameLoop(now) {
 requestAnimationFrame(frameLoop);
 </script>
 
+<style>
+  #yt-player-wrap {
+    position: fixed;
+    width: 200px;
+    height: 200px;
+    left: -220px;
+    top: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+</style>
+
+<div id="yt-player-wrap">
+  <div id="yt-player"></div>
+</div>
+
+<script>
+  const MUSIC_VIDEO_ID = 'ajN57m_OSpY';
+  const MUSIC_START = 34;
+  const MUSIC_END = 64;
+
+  let musicPlayer = null;
+  let musicLoopTimer = null;
+
+  function startMusicLoop() {
+    if (!musicPlayer) return;
+
+    clearInterval(musicLoopTimer);
+
+    musicPlayer.seekTo(MUSIC_START, true);
+    musicPlayer.playVideo();
+
+    musicLoopTimer = setInterval(() => {
+      if (
+        musicPlayer &&
+        musicPlayer.getPlayerState() === YT.PlayerState.PLAYING &&
+        musicPlayer.getCurrentTime() >= MUSIC_END
+      ) {
+        musicPlayer.seekTo(MUSIC_START, true);
+        musicPlayer.playVideo();
+      }
+    }, 250);
+  }
+
+  window.onYouTubeIframeAPIReady = function () {
+    musicPlayer = new YT.Player('yt-player', {
+      width: '200',
+      height: '200',
+      videoId: MUSIC_VIDEO_ID,
+
+      playerVars: {
+        autoplay: 1,
+        mute: 0,
+        start: MUSIC_START,
+        playsinline: 1,
+        controls: 0,
+        rel: 0,
+        disablekb: 1
+      },
+
+      events: {
+        onReady: function () {
+          startMusicLoop();
+        },
+
+        onStateChange: function (event) {
+          if (event.data === YT.PlayerState.ENDED) {
+            startMusicLoop();
+          }
+        }
+      }
+    });
+  };
+
+  const ytScript = document.createElement('script');
+  ytScript.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(ytScript);
+</script>
+  
 </body>
 </html>
